@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>interactive UI/UX</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700&family=Dancing+Script:wght@700&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            margin: 0; padding: 0; box-sizing: border-box;
+            font-family: 'Cairo', sans-serif;
+            background-color: #fbe5eb;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; overflow: hidden; position: relative;
+        }
+
+        .screen {
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            width: 100%; height: 100%; position: absolute; top: 0; left: 0; z-index: 2;
+        }
+        .hidden { display: none !important; }
+
+        /* ==================== الدوائر في الخلفية (مشتركة وتظهر في كل الصفحات) ==================== */
+        .bg-circles {
+            position: absolute; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none; z-index: 1;
+        }
+        .bg-circle {
+            position: absolute; background-color: rgba(255, 255, 255, 0.45); border-radius: 50%;
+            filter: blur(0.5px); animation: fastBounceAround 5s infinite linear;
+        }
+        .circle-1 { width: 180px; height: 180px; top: 10%; left: 5%; animation-duration: 4.5s; }
+        .circle-2 { width: 50px; height: 50px; top: 70%; left: 15%; animation-duration: 3.8s; }
+        .circle-3 { width: 120px; height: 120px; top: 30%; left: 45%; animation-duration: 5.2s; }
+        .circle-4 { width: 40px; height: 40px; top: 15%; right: 25%; animation-duration: 3.5s; }
+        .circle-5 { width: 160px; height: 160px; top: 60%; right: 8%; animation-duration: 4.9s; }
+        .circle-6 { width: 70px; height: 70px; bottom: 10%; left: 35%; animation-duration: 4.2s; }
+
+        @keyframes fastBounceAround {
+            0% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(40px, -30px) scale(1.05); }
+            50% { transform: translate(-30px, 50px) scale(0.95); }
+            75% { transform: translate(-50px, -20px) scale(1.1); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+
+        /* ==================== الشاشة الأولى ==================== */
+        .cake-container {
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+            position: relative; margin-bottom: 25px; height: 180px; width: 300px; z-index: 2;
+            transform: translateY(-100vh);
+            animation: cakeDropSlow 1.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+        @keyframes cakeDropSlow {
+            to { transform: translateY(0); }
+        }
+
+        .candle-static {
+            font-size: 45px; line-height: 1; z-index: 1; margin-bottom: -45px; 
+            opacity: 0; transform: translateY(40px);
+            animation: candleReveal 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) 1.9s forwards, flameFlicker 1.5s infinite alternate 2.9s;
+        }
+        @keyframes candleReveal {
+            to { opacity: 1; transform: translateY(0); margin-bottom: -5px; }
+        }
+        @keyframes flameFlicker {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.08); }
+        }
+
+        .video-style-cake {
+            width: 190px; height: 95px; background-color: #a36b5e; border-radius: 8px 8px 12px 12px; position: relative;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2); z-index: 2; 
+        }
+        .video-style-cake::before { content: ''; position: absolute; top: 50%; left: 0; width: 100%; height: 8px; background-color: #6d4439; transform: translateY(-50%); }
+        .video-style-cake::after {
+            content: ''; position: absolute; top: 0; left: -2px; width: 194px; height: 30px; background-color: #ffffff; border-radius: 8px 8px 0 0;
+            clip-path: polygon(0% 0%, 100% 0%, 100% 70%, 92% 65%, 85% 90%, 78% 65%, 70% 60%, 63% 95%, 56% 65%, 48% 60%, 40% 100%, 32% 60%, 25% 65%, 16% 90%, 8% 65%, 0% 75%);
+        }
+        .cake-stand { width: 230px; height: 6px; background-color: #ffffff; border-radius: 4px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); z-index: 3; }
+        
+        .welcome-title { 
+            font-family: 'Dancing Script', cursive; font-size: 3.2rem; color: #ff4d6d; font-weight: bold; text-align: center; margin-bottom: 25px; z-index: 2; 
+            text-shadow: 2px 2px 0px rgba(255,255,255,0.8);
+            opacity: 0;
+            animation: fadeInDelayed 1.2s ease-out 2.8s forwards;
+        }
+        #start-btn { 
+            padding: 14px 50px; font-size: 22px; background-color: #ff4d6d; color: white; border: 3px solid #1d1d1f; border-radius: 50px; cursor: pointer; box-shadow: 0 6px 0px #1d1d1f; font-weight: bold; z-index: 2; transition: all 0.1s ease;
+            opacity: 0;
+            animation: fadeInDelayed 1.2s ease-out 3.2s forwards, pulseBtn 2s infinite 3.2s;
+        }
+        #start-btn:active { transform: translateY(4px); box-shadow: 0 2px 0px #1d1d1f; }
+        @keyframes fadeInDelayed { to { opacity: 1; } }
+        @keyframes pulseBtn { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+        /* ==================== الشاشة الثانية ==================== */
+        .second-page-layout {
+            display: flex; width: 95%; max-width: 1100px; height: 90vh; justify-content: space-between; align-items: center; z-index: 5; position: relative;
+        }
+
+        .left-content {
+            flex: 1.1; display: flex; flex-direction: column; align-items: flex-start; text-align: left; position: relative; padding-left: 40px;
+        }
+
+        .giant-text-wrapper {
+            font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 5.4rem; letter-spacing: -1px;
+            display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 20px; line-height: 1.05;
+            position: relative; min-height: 180px;
+        }
+
+        .letter {
+            display: inline-block; opacity: 0; transform: scale(0.3) translateY(30px);
+            -webkit-text-stroke: 4px #1d1d1f; text-stroke: 4px #1d1d1f; filter: drop-shadow(4px 5px 0px #1d1d1f);
+            position: relative;
+        }
+        .word-happy .letter { color: #ffffff; }
+        .word-birthday .letter { color: #ff4d6d; }
+        
+        /* كلاس الأنيميشن المضمون لظهور الحروف */
+        .letter.animate-type {
+            animation: letterPopInSlow 0.6s forwards cubic-bezier(0.175, 0.885, 0.32, 1.15);
+        }
+
+        @keyframes letterPopInSlow {
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .retro-star { 
+            position: absolute; color: #1d1d1f; font-family: sans-serif; pointer-events: none; font-weight: bold; line-height: 1; 
+            animation: starMotion 4s infinite linear ease-in-out alternate; z-index: 3;
+        }
+        .star-type-1::before { content: '✦'; font-size: 1.6rem; }
+        .star-type-2::before { content: '★'; font-size: 0.9rem; }
+        .star-type-3::before { content: '❈'; font-size: 1.2rem; }
+
+        .s1 { top: -25px; left: 170px; animation-delay: 0s; } 
+        .s2 { top: 35px; left: 380px; animation-delay: 0.5s; } 
+        .s3 { top: 160px; left: 410px; animation-delay: 1s; } 
+        .s4 { bottom: 120px; left: 290px; animation-delay: 1.5s; } 
+        .s5 { top: -50px; left: -10px; animation-delay: 0.3s; }
+        .s6 { bottom: -10px; left: 20px; animation-delay: 0.8s; }
+        .s7 { top: 45%; left: 50%; animation-delay: 1.2s; }
+
+        @keyframes starMotion {
+            0% { transform: scale(1) rotate(0deg); }
+            100% { transform: scale(1.22) rotate(30deg); }
+        }
+
+        .date-badge {
+            background-color: #ff4d6d; color: #ffffff; padding: 6px 45px; border-radius: 50px;
+            font-family: 'Fredoka', sans-serif; font-size: 1.2rem; font-weight: 600; border: 3px solid #1d1d1f; box-shadow: 0 4px 0px #1d1d1f; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;
+            opacity: 0; transform: translateY(20px);
+        }
+        .date-badge.show-elements { animation: simpleFadeUp 0.8s forwards 1s; }
+
+        .interactive-buttons { display: flex; gap: 12px; margin-bottom: 10px; opacity: 0; transform: translateY(20px); }
+        .interactive-buttons.show-elements { animation: simpleFadeUp 0.8s forwards 1.3s; }
+
+        .action-btn {
+            padding: 9px 24px; background-color: #ff4d6d; color: #ffffff; border: 3px solid #1d1d1f; border-radius: 50px; cursor: pointer; font-weight: bold; font-size: 14px; font-family: 'Fredoka', 'Cairo', sans-serif; box-shadow: 0 4px 0px #1d1d1f; transition: all 0.1s ease; display: flex; align-items: center; gap: 6px; position: relative;
+        }
+        .action-btn:hover { background-color: #ff70a6; }
+        .action-btn:active { transform: translateY(4px); box-shadow: 0 0px 0px #1d1d1f; }
+
+        .smiley-message-container {
+            position: absolute; bottom: -25px; right: 120px; display: flex; flex-direction: column; align-items: center; gap: 16px; z-index: 15;
+            opacity: 0; transform: translateY(20px);
+        }
+        .smiley-message-container.show-elements { animation: simpleFadeUp 0.8s forwards 1.6s; }
+
+        @keyframes simpleFadeUp { to { opacity: 1; transform: translateY(0); } }
+
+        .smiley-face-circle {
+            width: 65px; height: 65px; border-radius: 50%; border: 3px solid #1d1d1f;
+            background-color: #ffffff; box-shadow: 3px 3px 0px #1d1d1f; position: relative; cursor: pointer; transition: transform 0.2s;
+        }
+        .smiley-face-circle:hover { transform: scale(1.08); }
+        .smiley-face-circle::before {
+            content: ''; position: absolute; top: 22px; left: 18px; width: 6px; height: 8px; background: #1d1d1f; border-radius: 50%; box-shadow: 20px 0 0 #1d1d1f;
+        }
+        .smiley-face-circle::after {
+            content: ''; position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); width: 28px; height: 14px; border-bottom: 3px solid #1d1d1f; border-radius: 0 0 28px 28px;
+        }
+
+        .mini-red-envelope-btn {
+            width: 65px; height: 44px; background-color: #ff4d6d; border: 3px solid #1d1d1f; border-radius: 8px;
+            box-shadow: 4px 4px 0px #1d1d1f; cursor: pointer; position: relative; transform: rotate(-3deg); transition: all 0.2s;
+            display: flex; justify-content: center; align-items: center; margin-top: 5px;
+        }
+        .mini-red-envelope-btn:hover { transform: scale(1.1) rotate(3deg); background-color: #ff70a6; }
+        .mini-red-envelope-btn::after {
+            content: ''; position: absolute; top: 0; left: 0; width: 0; height: 0; border-left: 29px solid transparent; border-right: 29px solid transparent; border-top: 20px solid #1d1d1f;
+        }
+
+        .secret-msg-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.4); display: flex; justify-content: center; align-items: center; z-index: 40;
+        }
+        .secret-msg-card {
+            background: white; border: 4px solid #1d1d1f; border-radius: 20px; width: 320px; padding: 25px; text-align: center; box-shadow: 7px 7px 0px #1d1d1f; animation: popUpElement 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .secret-msg-card h3 { margin-top: 0; color: #ff4d6d; font-family: 'Fredoka', sans-serif; font-size: 1.6rem; }
+        .secret-msg-card p { font-size: 16px; color: #333; line-height: 1.6; font-weight: bold; }
+
+        /* ==================== السايد الأيمن والصورة ==================== */
+        .right-content {
+            flex: 0.9; display: flex; justify-content: center; align-items: center; position: relative; height: 100%;
+        }
+
+        .photo-balloon-assembly {
+            position: relative; display: flex; flex-direction: column; align-items: center;
+            transform: translateY(100vh); opacity: 0;
+        }
+        .photo-balloon-assembly.lift-up {
+            animation: balloonLiftRiseSlow 2.5s cubic-bezier(0.1, 0.85, 0.25, 1) forwards, smoothFloatingAssembly 6s infinite ease-in-out alternate 2.5s;
+        }
+
+        @keyframes balloonLiftRiseSlow {
+            0% { transform: translateY(100vh); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes smoothFloatingAssembly {
+            0% { transform: translateY(0px) rotate(-1deg); }
+            100% { transform: translateY(-12px) rotate(1deg); }
+        }
+
+        .photo-frame {
+            width: 310px; height: 310px; border-radius: 50%; overflow: hidden; border: 6px solid #ffffff; box-shadow: 0 10px 35px rgba(0,0,0,0.18); z-index: 6; background-color: #fff; position: relative;
+        }
+        .photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+
+        .floating-balloons { position: absolute; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none; z-index: 5; }
+        .b-balloon { 
+            position: absolute; width: 52px; height: 68px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; box-shadow: inset -4px -4px 8px rgba(0,0,0,0.15);
+            animation: individualBalloonFloat 4s infinite ease-in-out alternate;
+        }
+        .b-balloon::after { content: ''; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); border-left: 3px solid transparent; border-right: 3px solid transparent; border-bottom: 6px solid currentColor; }
+        
+        .bl1 { background-color: #ffadad; color: #ffadad; top: -25px; left: -5px; transform: rotate(-15deg); animation-duration: 3.5s; }
+        .bl2 { background-color: #ffd6a5; color: #ffd6a5; top: -40px; right: 35px; transform: rotate(10deg); animation-duration: 4.2s; animation-delay: -1s; }
+        .bl3 { background-color: #9bf6ff; color: #9bf6ff; bottom: 60px; right: -30px; transform: rotate(20deg); animation-duration: 3.8s; animation-delay: -2s; }
+
+        /* ==================== كارت الـ 3D ==================== */
+        .card-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.4); display: flex; justify-content: center; align-items: center; z-index: 20; }
+        .card-container { width: 300px; height: 400px; perspective: 1200px; }
+        .birthday-card { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 1s; box-shadow: 0 10px 30px rgba(0,0,0,0.25); border-radius: 12px; cursor: pointer; border: 3px solid #1d1d1f; }
+        .birthday-card.open { transform: rotateY(-180deg); }
+        .card-front, .card-inside { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 9px; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; }
+        .card-front { background-color: #ff4d6d; color: white; z-index: 2; font-family: 'Fredoka', sans-serif; font-size: 1.5rem; }
+        .card-inside { background-color: #fff; color: #333; transform: rotateY(180deg); text-align: center; }
+        
+        /* ==================== الشاشة الثالثة ==================== */
+        #love-letter-screen { background-color: #fbe5eb; position: relative; width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center;}
+        
+        .heart-wrapper {
+            position: relative; width: 200px; height: 200px; display: flex; justify-content: center; align-items: center; z-index: 10;
+        }
+
+        .giant-3d-heart {
+            position: relative; width: 120px; height: 120px; background-color: #ff4d6d;
+            transform: rotate(-45deg); cursor: pointer; border: 4px solid #1d1d1f;
+            box-shadow: -8px 8px 0px #1d1d1f;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            animation: heartPulseSlow 2s infinite ease-in-out; z-index: 12;
+        }
+        .giant-3d-heart::before, .giant-3d-heart::after {
+            content: ''; position: absolute; width: 120px; height: 120px; background-color: #ff4d6d;
+            border-radius: 50%; border: 4px solid #1d1d1f; box-sizing: border-box;
+        }
+        .giant-3d-heart::before { top: -64px; left: -4px; border-bottom: none; border-right: none; }
+        .giant-3d-heart::after { top: -4px; right: -64px; border-bottom: none; border-left: none; }
+        
+        .heart-fill-fix {
+            position: absolute; width: 116px; height: 116px; background-color: #ff4d6d; top: 0; left: 0; border-radius: 0; z-index: 2;
+        }
+
+        @keyframes heartPulseSlow {
+            0%, 100% { transform: scale(1) rotate(-45deg); }
+            50% { transform: scale(1.08) rotate(-45deg); box-shadow: -12px 12px 0px #1d1d1f; }
+        }
+
+        .heart-wrapper.open .giant-3d-heart {
+            transform: scale(0.7) rotate(-45deg); animation: none; background-color: #ff70a6;
+        }
+        .heart-wrapper.open .giant-3d-heart::before, .heart-wrapper.open .giant-3d-heart::after { background-color: #ff70a6; }
+        .heart-wrapper.open .heart-fill-fix { background-color: #ff70a6; }
+
+        .letter-popup { 
+            position: absolute; width: 220px; background: white; padding: 14px; border-radius: 16px; 
+            box-shadow: 5px 5px 0px #1d1d1f; text-align: center; color: #1d1d1f; font-size: 14px; font-weight: bold;
+            opacity: 0; transform: scale(0.1) translate(0, 0); 
+            transition: all 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.15); 
+            pointer-events: none; border: 3px solid #1d1d1f; z-index: 15;
+        }
+        .letter-popup.show { opacity: 1; pointer-events: auto; }
+    </style>
+</head>
+<body>
+
+    <div class="bg-circles">
+        <div class="bg-circle circle-1"></div>
+        <div class="bg-circle circle-2"></div>
+        <div class="bg-circle circle-3"></div>
+        <div class="bg-circle circle-4"></div>
+        <div class="bg-circle circle-5"></div>
+        <div class="bg-circle circle-6"></div>
+    </div>
+
+    <div id="welcome-screen" class="screen">
+        <div class="cake-container">
+            <div class="candle-static">🕯️</div>
+            <div class="video-style-cake"></div>
+            <div class="cake-stand"></div>
+        </div>
+        <div class="welcome-title">Happy Birthday Rawan! ❤️</div>
+        <button id="start-btn">Open 🎁</button>
+    </div>
+
+    <div id="birthday-screen" class="screen hidden">
+        <div class="second-page-layout">
+            <div class="left-content">
+                <div class="retro-star star-type-1 s1"></div>
+                <div class="retro-star star-type-3 s2"></div>
+                <div class="retro-star star-type-2 s3"></div>
+                <div class="retro-star star-type-1 s4"></div>
+                <div class="retro-star star-type-2 s5"></div>
+                <div class="retro-star star-type-3 s6"></div>
+                <div class="retro-star star-type-1 s7"></div>
+
+                <div class="giant-text-wrapper">
+                    <span class="word-happy" id="happy-holder"></span>
+                    <span class="word-birthday" id="birthday-holder"></span>
+                </div>
+                
+                <div class="date-badge" id="d-badge">
+                    <span class="star-icon">★</span>
+                    <span>20 oct</span>
+                    <span class="star-icon">★</span>
+                </div>
+                
+                <div class="interactive-buttons" id="i-buttons">
+                    <button id="click-here-btn" class="action-btn">❤️ Click Here</button>
+                    <button id="from-me-btn" class="action-btn">💌 From Me</button>
+                </div>
+
+                <div class="smiley-message-container" id="s-container">
+                    <div class="smiley-face-circle"></div> 
+                    <div id="secret-msg-btn" class="mini-red-envelope-btn"></div> 
+                </div>
+            </div>
+
+            <div class="right-content">
+                <div class="photo-balloon-assembly" id="photo-assembly">
+                    <div class="photo-frame">
+                        <img src="photo.jpg" alt="Rawan">
+                    </div>
+                    <div class="floating-balloons">
+                        <div class="b-balloon bl1"></div>
+                        <div class="b-balloon bl2"></div>
+                        <div class="b-balloon bl3"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="secret-msg-overlay" class="secret-msg-overlay hidden">
+        <div class="secret-msg-card">
+            <h3>رسالة خاصة لروان ✨</h3>
+            <p>اليوم ده مش عادي، اليوم ده اتولدت فيه أجمل وأرق روان في الدنيا! كل سنة وضحكتك منورة حياتنا، وكل سنة وإنتِ محققة كل أحلامك وسعيدة دايماً يا رب. 🎈🎂❤️</p>
+            <button id="close-secret-btn" class="action-btn" style="margin: 15px auto 0 auto; padding: 6px 20px;">إغلاق ❌</button>
+        </div>
+    </div>
+
+    <div id="card-overlay" class="card-overlay hidden">
+        <div class="card-container">
+            <div id="b-card" class="birthday-card">
+                <div class="card-front">
+                    <h2>Happy Birthday!</h2>
+                    <p>اضغط لفتح الكارت ✨</p>
+                </div>
+                <div class="card-inside">
+                    <h3>كل سنة وإنتِ طيبة يا روان! ❤️</h3>
+                    <p>أتمنى لكِ سنة سعيدة مليانة فرحة ونجاح وتحققي كل اللي بتتمنيه في حياتك. 🎂✨</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="love-letter-screen" class="screen hidden">
+        <div class="heart-wrapper" id="heart-wrap">
+            <div id="giant-heart" class="giant-3d-heart">
+                <div class="heart-fill-fix"></div>
+            </div>
+            
+            <div class="letter-popup" id="p1">إلى أعز روان.. كل سنة وإنتِ منورة الدنيا ✨</div>
+            <div class="letter-popup" id="p2">كل ثانية وإنتِ طيبة وبخير وسعادة دايماً يا رب 🎈</div>
+            <div class="letter-popup" id="p3">ربنا يحقق لك كل أحلامك في السنة الجديدة 🌟</div>
+            <div class="letter-popup" id="p4">شكراً على وجودك وعلى كل لحظة حلوة ❤️</div>
+            <div class="letter-popup" id="p5">أتمنى ليكي نجاح وتفوق ملوش حدود 🎓✨</div>
+            <div class="letter-popup" id="p6">ضحكتك بتخلي الدنيا أحلى.. اوعي تغيب 🌸</div>
+            <div class="letter-popup" id="p7">سنة جديدة مليانة طاقة وراحة بال وتيوفيق 🕊️</div>
+            <div class="letter-popup" id="p8">أجمل وأرق بشري في الكون كله الملاك روان العسل 😘</div>
+        </div>
+        <button id="back-btn" class="action-btn" style="position: absolute; bottom: 30px; font-size: 14px; padding: 6px 18px; background-color: white; color: #1d1d1f; box-shadow: 0 3px 0 #1d1d1f; z-index: 20;">رجوع ↩</button>
+    </div>
+
+    <script>
+        // دالة بناء الحروف المضمونة والمحسنة لمنع الاختفاء
+        function setupLetters(word, containerId) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML = '';
+            word.split('').forEach(char => {
+                const span = document.createElement('span');
+                span.className = 'letter';
+                // إذا كان مسافة فارغة نضع مسافة حقيقية لمنع التداخل
+                span.innerHTML = char === ' ' ? '&nbsp;' : char;
+                container.appendChild(span);
+            });
+        }
+
+        // بناء الحروف فوراً لتجهيزها في الخلفية
+        setupLetters("Happy", "happy-holder");
+        setupLetters("Birthday", "birthday-holder");
+
+        // احتفال أولي ناعم عند الدخول
+        window.addEventListener('DOMContentLoaded', () => {
+            var duration = 1.5 * 1000; var end = Date.now() + duration;
+            (function frame() {
+                confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0, y: 0.7 } });
+                confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1, y: 0.7 } });
+                if (Date.now() < end) { requestAnimationFrame(frame); }
+            }());
+        });
+
+        const startBtn = document.getElementById('start-btn');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const birthdayScreen = document.getElementById('birthday-screen');
+        const photoAssembly = document.getElementById('photo-assembly');
+
+        const dBadge = document.getElementById('d-badge');
+        const iButtons = document.getElementById('i-buttons');
+        const sContainer = document.getElementById('s-container');
+        
+        const clickHereBtn = document.getElementById('click-here-btn');
+        const cardOverlay = document.getElementById('card-overlay');
+        const bCard = document.getElementById('b-card');
+
+        const fromMeBtn = document.getElementById('from-me-btn');
+        const loveLetterScreen = document.getElementById('love-letter-screen');
+        const heartWrap = document.getElementById('heart-wrap');
+        const giantHeart = document.getElementById('giant-heart');
+        const backBtn = document.getElementById('back-btn');
+
+        const secretMsgBtn = document.getElementById('secret-msg-btn');
+        const secretMsgOverlay = document.getElementById('secret-msg-overlay');
+        const closeSecretBtn = document.getElementById('close-secret-btn');
+
+        // الانتقال الآمن إلى الشاشة الثانية وتشغيل أنيميشن النص
+        startBtn.addEventListener('click', () => {
+            welcomeScreen.classList.add('hidden');
+            birthdayScreen.classList.remove('hidden');
+
+            // التأكد من بناء الحروف مرة أخرى كخطوة أمان إضافية لمنع اختفائها دائمًا
+            setupLetters("Happy", "happy-holder");
+            setupLetters("Birthday", "birthday-holder");
+
+            photoAssembly.classList.add('lift-up');
+
+            // تشغيل حركة الحروف بتأخير طفيف
+            setTimeout(() => {
+                const allLetters = birthdayScreen.querySelectorAll('.letter');
+                allLetters.forEach((letter, index) => {
+                    setTimeout(() => {
+                        letter.classList.add('animate-type');
+                    }, index * 90); // تسريع التأخير قليلاً ليكون الظهور انسيابي
+                });
+            }, 100);
+
+            dBadge.classList.add('show-elements');
+            iButtons.classList.add('show-elements');
+            sContainer.classList.add('show-elements');
+
+            var end = Date.now() + (1.2 * 1000);
+            (function frame() {
+                confetti({ particleCount: 4, angle: 60, spread: 60, origin: { x: 0, y: 0.85 } });
+                confetti({ particleCount: 4, angle: 120, spread: 60, origin: { x: 1, y: 0.85 } });
+                if (Date.now() < end) { requestAnimationFrame(frame); }
+            }());
+        });
+
+        clickHereBtn.addEventListener('click', (e) => {
+            confetti({ particleCount: 20, spread: 40, origin: { x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight } });
+            setTimeout(() => { cardOverlay.classList.remove('hidden'); }, 150);
+        });
+
+        fromMeBtn.addEventListener('click', (e) => {
+            confetti({ particleCount: 20, spread: 40, origin: { x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight } });
+            setTimeout(() => {
+                birthdayScreen.classList.add('hidden');
+                loveLetterScreen.classList.remove('hidden');
+            }, 150);
+        });
+
+        secretMsgBtn.addEventListener('click', () => { secretMsgOverlay.classList.remove('hidden'); });
+        closeSecretBtn.addEventListener('click', () => { secretMsgOverlay.classList.add('hidden'); });
+        secretMsgOverlay.addEventListener('click', (e) => { if(e.target === secretMsgOverlay) secretMsgOverlay.classList.add('hidden'); });
+
+        bCard.addEventListener('click', (e) => { bCard.classList.toggle('open'); e.stopPropagation(); });
+        cardOverlay.addEventListener('click', () => { cardOverlay.classList.add('hidden'); bCard.classList.remove('open'); });
+
+        // تشغيل الـ 8 رسائل والورق المتطاير المكثف عند الضغط على القلب
+        giantHeart.addEventListener('click', () => {
+            if (!heartWrap.classList.contains('open')) {
+                heartWrap.classList.
+                add('open');
+                
+                setTimeout(() => {
+                    const positions = [
+                        { id: 'p1', transform: 'translate(-320px, -240px) rotate(-15deg) scale(1)' }, 
+                        { id: 'p2', transform: 'translate(320px, -240px) rotate(15deg) scale(1)' },   
+                        { id: 'p3', transform: 'translate(-340px, 160px) rotate(-10deg) scale(1)' },  
+                        { id: 'p4', transform: 'translate(340px, 160px) rotate(10deg) scale(1)' },    
+                        { id: 'p5', transform: 'translate(-350px, -40px) rotate(-5deg) scale(1)' },   
+                        { id: 'p6', transform: 'translate(350px, -40px) rotate(8deg) scale(1)' },     
+                        { id: 'p7', transform: 'translate(0px, -270px) rotate(-3deg) scale(1)' },     
+                        { id: 'p8', transform: 'translate(0px, 250px) rotate(5deg) scale(1)' }       
+                    ];
+
+                    positions.forEach(pos => {
+                        const el = document.getElementById(pos.id);
+                        if (el) {
+                            el.classList.add('show'); 
+                            el.style.transform = pos.transform;
+                        }
+                    });
+                    
+                    // ورق متطاير مستمر ومكثف لملء الشاشة بالكامل
+                    var duration = 2.5 * 1000;
+                    var animationEnd = Date.now() + duration;
+                    var defaults = { startVelocity: 25, spread: 360, ticks: 60, zIndex: 10 };
+
+                    function randomInRange(min, max) {
+                        return Math.random() * (max - min) + min;
+                    }
+
+                    var interval = setInterval(function() {
+                        var timeLeft = animationEnd - Date.now();
+
+                        if (timeLeft <= 0) {
+                            return clearInterval(interval);
+                        }
+
+                        var particleCount = 30 * (timeLeft / duration);
+                        confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                        confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+                    }, 200);
+
+                }, 300);
+            }
+        });
+
+        // العودة وإعادة تصفير العناصر لوضعها الطبيعي
+        backBtn.addEventListener('click', () => {
+            loveLetterScreen.classList.add('hidden');
+            birthdayScreen.classList.remove('hidden');
+            heartWrap.classList.remove('open');
+            ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.classList.remove('show'); 
+                    el.style.transform = 'scale(0.1) translate(0, 0)';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
